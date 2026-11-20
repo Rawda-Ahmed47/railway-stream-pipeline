@@ -1,0 +1,8 @@
+venv/
+data/
+*.h5
+*.hdf5
+stream_buffer/
+local_output/
+hadoop/
+__pycache__/
