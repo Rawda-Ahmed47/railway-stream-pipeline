@@ -19,7 +19,12 @@ def download_all_files():
 
     # ترتيب الملفات من الأصغر للأكبر عشان تبدئي شغل بأسرع وقت
     files.sort(key=lambda x: x["size"])
-    print(f"تم العثور على {len(files)} ملف (الإجمالي ~16.9 GB).\n")
+    h5_count = sum(1 for x in files if x["key"].endswith(".h5"))
+    total_gb = sum(x["size"] for x in files) / 1e9
+    print(
+        f"تم العثور على {len(files)} ملف ({h5_count} ملف .h5 + ملفات الـ metadata، "
+        f"الإجمالي ~{total_gb:.1f} GB).\n"
+    )
 
     for idx, f in enumerate(files, start=1):
         filename = f["key"]

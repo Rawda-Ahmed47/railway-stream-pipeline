@@ -1,5 +1,5 @@
 h5py
 pandas
-pyspark
+pyspark>=3.3
 requests
 tqdm

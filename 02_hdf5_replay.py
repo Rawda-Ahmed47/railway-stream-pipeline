@@ -1,5 +1,4 @@
 import glob
-import json
 import os
 import time
 from datetime import datetime
@@ -70,7 +69,9 @@ def run_replay(test_mode=True):
 
                         # حفظ الدفعة كملف JSON Lines في مسار البث
                         batch_counter += 1
-                        batch_filename = f"batch_{batch_counter:05d}_{location_id}_{journey_id}.jsonl"
+                        batch_filename = (
+                            f"batch_{replay_id}_{batch_counter:05d}_{location_id}_{journey_id}.jsonl"
+                        )
                         batch_path = os.path.join(STREAM_BUFFER_DIR, batch_filename)
 
                         chunk_df.to_json(batch_path, orient="records", lines=True)
@@ -88,5 +89,5 @@ def run_replay(test_mode=True):
 
 
 if __name__ == "__main__":
-    # تشغيل في وضع التجربة (10 دفعات فقط) للتأكد من سلامة البث
+    # تشغيل في وضع التجربة (MAX_BATCHES_TEST دفعة فقط) للتأكد من سلامة البث
     run_replay(test_mode=True)
