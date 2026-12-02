@@ -1,4 +1,5 @@
 h5py
+confluent-kafka
 pandas
 pyspark>=3.3
 requests

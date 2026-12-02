@@ -4,5 +4,8 @@ data/
 *.hdf5
 stream_buffer/
 local_output/
+exported_output/
+onboardeu_dataset/
 hadoop/
 __pycache__/
+.env

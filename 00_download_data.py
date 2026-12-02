@@ -1,14 +1,35 @@
 import os
+
 import requests
 from tqdm import tqdm
+
+import settings
 
 # رقم الداتا على موقع Zenodo
 RECORD_ID = "16980643"
 API_URL = f"https://zenodo.org/api/records/{RECORD_ID}"
 
 # مسار الحفظ بره فولدر الكود عشان ما يترفعش على GitHub
-OUTPUT_DIR = os.path.join("..", "onboardeu_dataset")
+OUTPUT_DIR = settings.DATA_DIR
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+
+def select_files(files, max_h5_files):
+    """Keep every small metadata file, and only the N smallest .h5 files if max_h5_files > 0.
+
+    Handy for a quick test: MAX_H5_FILES=1 downloads just one small .h5 file (~15 MB).
+    """
+    if max_h5_files <= 0:
+        return files
+    kept_h5 = 0
+    selected = []
+    for f in files:  # files are sorted from the smallest to the largest
+        if f["key"].endswith(".h5"):
+            if kept_h5 >= max_h5_files:
+                continue
+            kept_h5 += 1
+        selected.append(f)
+    return selected
 
 
 def download_all_files():
@@ -19,6 +40,7 @@ def download_all_files():
 
     # ترتيب الملفات من الأصغر للأكبر عشان تبدئي شغل بأسرع وقت
     files.sort(key=lambda x: x["size"])
+    files = select_files(files, settings.MAX_H5_FILES)
     h5_count = sum(1 for x in files if x["key"].endswith(".h5"))
     total_gb = sum(x["size"] for x in files) / 1e9
     print(

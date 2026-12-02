@@ -1,0 +1,15 @@
+.git
+.gitignore
+venv/
+__pycache__/
+*.pyc
+stream_buffer/
+local_output/
+exported_output/
+onboardeu_dataset/
+data/
+hadoop/
+*.h5
+*.hdf5
+.env
+README.md

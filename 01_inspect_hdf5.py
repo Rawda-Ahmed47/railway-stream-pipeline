@@ -1,10 +1,13 @@
 import glob
 import os
+
 import h5py
 import pandas as pd
 
+import settings
+
 # مسار فولدر الداتا اللي بره المشروع
-DATA_DIR = os.path.join("..", "onboardeu_dataset")
+DATA_DIR = settings.DATA_DIR
 
 # 1. قراءة ملف الملخص العام لكل الـ 25 ملف
 overview_path = os.path.join(DATA_DIR, "dataset_overview.csv")

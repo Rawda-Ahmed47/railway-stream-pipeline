@@ -1,9 +1,12 @@
 import glob
 import os
+
 import h5py
 
+import settings
+
 # مسار فولدر الداتا الكاملة
-DATA_DIR = os.path.join("..", "onboardeu_dataset")
+DATA_DIR = settings.DATA_DIR
 h5_files = sorted(glob.glob(os.path.join(DATA_DIR, "*.h5")))
 
 print(f"Found {len(h5_files)} .h5 files. Starting full verification...\n")

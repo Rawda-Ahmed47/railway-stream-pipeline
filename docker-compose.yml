@@ -1,0 +1,91 @@
+# Whole pipeline in containers:  Kafka  ->  replay producer  ->  Spark (Bronze/Silver/Gold)
+#
+#   docker compose --profile download run --rm download    # once: get a small part of the dataset
+#   docker compose up --build                              # run everything
+#
+# Spark + Java + Python are inside the image, so nothing else has to be installed.
+name: railway-stream
+
+x-app: &app
+  build: .
+  image: railway-stream-app
+  environment: &app-env
+    SINK: kafka
+    KAFKA_BOOTSTRAP: kafka:9092
+    KAFKA_TOPIC: sensor-events
+    DATA_DIR: /data
+
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    ports:
+      - "9094:9094"   # lets programs on your own machine reach Kafka at localhost:9094
+    environment:
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_LISTENERS: "INTERNAL://:9092,EXTERNAL://:9094,CONTROLLER://:9093"
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka:9092,EXTERNAL://localhost:9094"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "INTERNAL"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list > /dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 15s
+      retries: 15
+      start_period: 20s
+
+  # Task 2: Python HDF5 replay -> Kafka topic
+  producer:
+    <<: *app
+    command: ["python", "02_hdf5_replay.py"]
+    environment:
+      <<: *app-env
+      REPLAY_SPEED: "${REPLAY_SPEED:-100}"   # 1, 10 or 100 (x real time)
+      TEST_MODE: "${TEST_MODE:-true}"        # true = 35 batches only, false = whole dataset
+    volumes:
+      - "${DATASET_DIR:-./onboardeu_dataset}:/data:ro"
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  # Task 3: Spark Structured Streaming  Kafka -> Bronze -> Silver/Quarantine -> Gold
+  pipeline:
+    <<: *app
+    command: ["python", "run_pipeline.py"]
+    volumes:
+      - lake:/app/local_output
+    depends_on:
+      producer:
+        condition: service_completed_successfully
+
+  # Task 1 helper: download (part of) the dataset into ./onboardeu_dataset
+  download:
+    <<: *app
+    profiles: ["download"]
+    command: ["python", "00_download_data.py"]
+    environment:
+      DATA_DIR: /data
+      MAX_H5_FILES: "${MAX_H5_FILES:-1}"     # 1 = one small .h5 file (~15 MB); 0 = all (~10.9 GB)
+    volumes:
+      - "${DATASET_DIR:-./onboardeu_dataset}:/data"
+
+  # Copies the results (Bronze/Silver/Quarantine/Gold Parquet) to ./exported_output on your machine
+  export:
+    <<: *app
+    profiles: ["export"]
+    command: ["sh", "-c", "mkdir -p /export && cp -r /app/local_output/. /export/"]
+    volumes:
+      - lake:/app/local_output:ro
+      - ./exported_output:/export
+
+volumes:
+  lake:
