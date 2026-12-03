@@ -14,7 +14,7 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install -r requirements.txt "pyspark==3.5.3" "pandas<3" "numpy<2"
+RUN pip install --default-timeout=1000 --retries=10 -r requirements.txt "pyspark==3.5.3" "pandas<3" "numpy<2"
 
 # Download the Spark<->Kafka connector once, at build time (it is cached in ~/.ivy2),
 # so running the pipeline does not need to reach Maven again.
